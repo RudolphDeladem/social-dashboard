@@ -99,6 +99,7 @@ model Workspace {
   auditLogs       AuditLog[]
   postingSlots    PostingSlot[]
   aiUsage         AiUsage[]
+  videoJobs       VideoGeneration[]
 }
 
 enum Role {
@@ -597,6 +598,31 @@ model AiUsage {
   outputTokens Int
   model        String
   createdAt    DateTime  @default(now())
+}
+
+/// An AI video render. Providers run asynchronously, so the worker (or the page polling it) checks each one until it finishes,
+/// then stores the file and records it as a MediaAsset.
+model VideoGeneration {
+  id          String      @id @default(cuid())
+  workspaceId String
+  workspace   Workspace   @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  userId      String
+  provider    String      // veo | sora
+  model       String
+  prompt      String
+  aspectRatio String      // 16:9 | 9:16
+  durationSec Int
+  status      String      @default("queued") // queued | running | saving | succeeded | failed
+  externalId  String?
+  error       String?
+  assetId     String?
+  campaignId  String?
+  folderId    String?
+  checkedAt   DateTime?
+  createdAt   DateTime    @default(now())
+  finishedAt  DateTime?
+  @@index([workspaceId, createdAt])
+  @@index([status])
 }
 
 model SupportTicket {

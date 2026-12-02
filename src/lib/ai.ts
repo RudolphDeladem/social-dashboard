@@ -108,6 +108,14 @@ export async function articleToPosts(o: { workspaceId: string; userId: string; a
   return (JSON.parse(out) as { posts: string[] }).posts;
 }
 
+/** Turns a rough idea into a shot description a video model can follow (subject, setting, camera, light, motion, sound). */
+export async function writeVideoPrompt(o: { workspaceId: string; userId: string; idea: string; aspectRatio: "16:9" | "9:16"; durationSec: number; brandId?: string | null }) {
+  const sys = `${BASE}\n\n${await brandContext(o.workspaceId, o.brandId)}\n\nYou write prompts for an AI video model that renders one continuous ${o.durationSec}-second ${o.aspectRatio === "9:16" ? "vertical (9:16) clip for Reels, Shorts and TikTok" : "landscape (16:9) clip"}.
+Write one paragraph of 60–120 words in plain, concrete language: the subject and action, the setting, camera framing and movement, lighting and colour palette, mood, and ambient sound. Keep it achievable in ${o.durationSec} seconds (one scene, at most one camera move).
+Don't ask for on-screen text, logos, real people's likenesses, brand names or trademarked characters; video models render these badly or refuse them. Return only the prompt.`;
+  return call({ ...o, feature: "video.prompt", system: sys, prompt: `<idea>\n${o.idea}\n</idea>`, maxTokens: 1000 });
+}
+
 // ───────── Replies ─────────
 
 const SENSITIVE = /\b(refund|charge(d)?back|lawyer|legal|sue|lawsuit|fraud|scam|stolen|hack(ed)?|password|credit card|bank|invoice|payment|overcharged|complain(t)?|furious|unacceptable|discriminat|harass|suicid|self[- ]harm|emergency|injur|allerg|medical|police)\b/i;

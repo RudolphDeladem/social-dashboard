@@ -13,7 +13,7 @@ export default async function Billing({ searchParams }: { searchParams: Promise<
   const sp = await searchParams; const org = ctx.workspace.organizationId;
   const [{ plan, status, trialEndsAt }, u, sub, invoices, members] = await Promise.all([getPlan(org), usage(org), db.subscription.findUnique({ where: { organizationId: org } }), db.invoice.findMany({ where: { organizationId: org }, orderBy: { createdAt: "desc" }, take: 24 }), db.membership.count({ where: { workspace: { organizationId: org } } })]);
   const meters: [string, number, number][] = [["Connected accounts", u.accounts, plan.limits.accounts], ["Scheduled posts", u.scheduledPosts, plan.limits.scheduledPosts], ["Workspaces", u.workspaces, plan.limits.workspaces],
-    ["Team members", members, plan.limits.members], ["AI requests this month", u.aiRequests, plan.limits.aiRequestsPerMonth], ["Active automations", u.automations, plan.limits.automations], ["Storage (MB)", u.storageMb, plan.limits.storageMb]];
+    ["Team members", members, plan.limits.members], ["AI requests this month", u.aiRequests, plan.limits.aiRequestsPerMonth], ["AI videos this month", u.videos, plan.limits.videosPerMonth], ["Active automations", u.automations, plan.limits.automations], ["Storage (MB)", u.storageMb, plan.limits.storageMb]];
   return (<>
     <PageHeader title="Billing" />
     {sp.success && <div className="mb-4"><Notice tone="success">Thanks! Your subscription is being activated — it may take a few seconds to appear.</Notice></div>}

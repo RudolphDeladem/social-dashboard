@@ -1,11 +1,13 @@
 "use client";
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Folder, FolderPlus, Trash2 } from "lucide-react";
+import { Clapperboard, Folder, FolderPlus, Trash2 } from "lucide-react";
 import { Card, Empty, Notice, cx } from "@/components/ui";
 import { Thumb, Uploader, fmtBytes, type Asset } from "@/components/media";
 import { createFolder, deleteMedia, updateMedia } from "../_actions/media";
 import { PLATFORM_LIST } from "@/lib/platforms/registry";
+import { VideoStudio, type VideoConfig } from "./VideoStudio";
+import type { VideoJob } from "../_actions/video";
 
 function compat(a: Asset) {
   return PLATFORM_LIST.filter((p) => p.caps.publishImage.status !== "unavailable" || p.caps.publishVideo.status !== "unavailable").map((p) => {
@@ -23,13 +25,17 @@ function compat(a: Asset) {
   });
 }
 
-export function MediaLibrary({ initial, folders, canManage }: { initial: Asset[]; folders: { id: string; name: string }[]; canManage: boolean }) {
+export function MediaLibrary({ initial, folders, canManage, video }: { initial: Asset[]; folders: { id: string; name: string }[]; canManage: boolean;
+  video: { allowed: boolean; config: VideoConfig; jobs: VideoJob[]; remaining: number | null } }) {
   const router = useRouter();
   const [assets, setAssets] = useState(initial);
   const [folder, setFolder] = useState<string | null>(null);
   const [q, setQ] = useState(""); const [kind, setKind] = useState("");
   const [sel, setSel] = useState<Asset | null>(null);
   const [err, setErr] = useState(""); const [pending, start] = useTransition();
+  const rendering = video.jobs.some((j) => j.status !== "succeeded" && j.status !== "failed");
+  const [studio, setStudio] = useState(rendering);
+  const addAssets = (list: Asset[]) => setAssets((x) => [...list.filter((a) => !x.some((y) => y.id === a.id)), ...x]);
   const shown = useMemo(() => assets.filter((a) => (!folder || a.folderId === folder) && (!kind || a.kind === kind) &&
     (!q || a.filename.toLowerCase().includes(q.toLowerCase()) || a.tags.some((t) => t.includes(q.toLowerCase())) || a.altText.toLowerCase().includes(q.toLowerCase()))), [assets, folder, q, kind]);
 
@@ -42,8 +48,10 @@ export function MediaLibrary({ initial, folders, canManage }: { initial: Asset[]
           {canManage && <button className="tab-link w-full text-brand-500" onClick={() => { const n = prompt("Folder name"); if (n) start(async () => { await createFolder(n); router.refresh(); }); }}><FolderPlus size={15} /> New folder</button>}
         </div></Card>
         {canManage && <Uploader folderId={folder} onUploaded={(a) => setAssets((x) => [a, ...x])} />}
+        {video.allowed && !studio && <button className="btn-secondary w-full" onClick={() => setStudio(true)}><Clapperboard size={15} /> Generate a video with AI</button>}
       </div>
       <div className="space-y-3">
+        {video.allowed && studio && <VideoStudio config={video.config} initial={{ jobs: video.jobs, assets: [] }} folderId={folder} remaining={video.remaining} onAssets={addAssets} onClose={() => setStudio(false)} />}
         <div className="flex flex-wrap gap-2">
           <input className="input max-w-xs" placeholder="Search name, tag or alt text" value={q} onChange={(e) => setQ(e.target.value)} />
           <select className="input w-36" value={kind} onChange={(e) => setKind(e.target.value)}><option value="">All types</option><option value="image">Images</option><option value="gif">GIFs</option><option value="video">Videos</option><option value="document">Documents</option></select>

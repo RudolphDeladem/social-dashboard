@@ -3,7 +3,7 @@
  * On Vercel use the cron endpoint (/api/cron/tick) instead; both run the same jobs from src/lib/jobs.ts.
  */
 import { db } from "../src/lib/db";
-import { eventsTick, metricsTick, pollTick, postMetricsTick, publishTick, reminderTick, tokenTick } from "../src/lib/jobs";
+import { eventsTick, metricsTick, pollTick, postMetricsTick, publishTick, reminderTick, tokenTick, videoTick } from "../src/lib/jobs";
 
 const log = (...a: unknown[]) => console.log(new Date().toISOString(), ...a);
 let stopping = false;
@@ -18,6 +18,7 @@ async function main() {
       const n = await publishTick();
       await eventsTick();
       if (tick % 4 === 0) await reminderTick();
+      if (tick % 2 === 1) await videoTick();
       if (tick % 4 === 2) await pollTick();
       if (tick % 20 === 0) await tokenTick();
       if (tick % 40 === 0) await metricsTick();

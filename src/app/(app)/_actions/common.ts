@@ -6,6 +6,7 @@ import { requireCtx, requireUser } from "@/lib/auth";
 import { ForbiddenError } from "@/lib/rbac";
 import { PlanLimitError } from "@/lib/plans";
 import { AiUnavailableError } from "@/lib/ai";
+import { VideoProviderError, VideoUnavailableError } from "@/lib/video";
 import { ValidationFailed } from "@/lib/publishing";
 import { PlatformError } from "@/lib/platforms/http";
 import { ZodError } from "zod";
@@ -19,7 +20,7 @@ export async function safe<T>(fn: () => Promise<T>): Promise<Result<T>> {
     if (e && typeof e === "object" && "digest" in e && String((e as { digest: string }).digest).startsWith("NEXT_REDIRECT")) throw e;
     if (e instanceof ValidationFailed) return { ok: false, error: e.message, details: e.reports };
     if (e instanceof ZodError) return { ok: false, error: e.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; ") };
-    if (e instanceof ForbiddenError || e instanceof PlanLimitError || e instanceof AiUnavailableError || e instanceof PlatformError) return { ok: false, error: e.message };
+    if (e instanceof ForbiddenError || e instanceof PlanLimitError || e instanceof AiUnavailableError || e instanceof VideoUnavailableError || e instanceof VideoProviderError || e instanceof PlatformError) return { ok: false, error: e.message };
     if (e instanceof Error && /not found|No .* found/i.test(e.message)) return { ok: false, error: "That item no longer exists or you don't have access to it." };
     if (e instanceof Error && e.constructor === Error) return { ok: false, error: e.message };
     console.error(e);

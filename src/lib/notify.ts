@@ -14,6 +14,7 @@ export const NOTIFICATION_TYPES: Record<string, { label: string; defaultEmail: b
   assignment: { label: "Team assignments", defaultEmail: true },
   approval: { label: "Pending approvals", defaultEmail: true },
   automation: { label: "Automation alerts", defaultEmail: false },
+  video: { label: "AI video ready or failed", defaultEmail: false },
 };
 
 interface N { type: string; title: string; body?: string; href?: string }

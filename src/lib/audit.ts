@@ -1,7 +1,6 @@
 import { db } from "./db";
-import type { Ctx } from "./auth";
 
-export async function audit(ctx: Pick<Ctx, "user" | "workspace"> | null, action: string, opts: { targetType?: string; targetId?: string; detail?: object; workspaceId?: string; ip?: string } = {}) {
+export async function audit(ctx: { user: { id: string; name: string }; workspace: { id: string } } | null, action: string, opts: { targetType?: string; targetId?: string; detail?: object; workspaceId?: string; ip?: string } = {}) {
   await db.auditLog.create({
     data: {
       workspaceId: opts.workspaceId ?? ctx?.workspace.id ?? null,

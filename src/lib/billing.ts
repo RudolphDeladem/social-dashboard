@@ -13,28 +13,29 @@ export async function getPlan(organizationId: string): Promise<{ plan: Plan; sta
 const period = () => new Date().toISOString().slice(0, 7);
 
 export async function usage(organizationId: string) {
-  const [accounts, scheduled, workspaces, ai, automations, storage] = await Promise.all([
+  const [accounts, scheduled, workspaces, ai, videos, automations, storage] = await Promise.all([
     db.socialAccount.count({ where: { workspace: { organizationId }, status: { not: "DISCONNECTED" }, isDemo: false } }),
     db.postTarget.count({ where: { post: { workspace: { organizationId } }, status: { in: ["SCHEDULED", "QUEUED"] } } }),
     db.workspace.count({ where: { organizationId } }),
     db.usageCounter.findUnique({ where: { organizationId_metric_period: { organizationId, metric: "ai_requests", period: period() } } }),
+    db.usageCounter.findUnique({ where: { organizationId_metric_period: { organizationId, metric: "video_generations", period: period() } } }),
     db.automation.count({ where: { workspace: { organizationId }, enabled: true } }),
     db.mediaAsset.aggregate({ where: { workspace: { organizationId } }, _sum: { sizeBytes: true } }),
   ]);
-  return { accounts, scheduledPosts: scheduled, workspaces, aiRequests: ai?.value ?? 0, automations, storageMb: Math.round((storage._sum.sizeBytes ?? 0) / 1e6) };
+  return { accounts, scheduledPosts: scheduled, workspaces, aiRequests: ai?.value ?? 0, videos: videos?.value ?? 0, automations, storageMb: Math.round((storage._sum.sizeBytes ?? 0) / 1e6) };
 }
 
-type LimitKey = "accounts" | "scheduledPosts" | "workspaces" | "aiRequestsPerMonth" | "automations" | "storageMb" | "members";
+type LimitKey = "accounts" | "scheduledPosts" | "workspaces" | "aiRequestsPerMonth" | "videosPerMonth" | "automations" | "storageMb" | "members";
 
 export async function enforceLimit(organizationId: string, key: LimitKey, adding = 1) {
   const { plan } = await getPlan(organizationId);
   const limit = plan.limits[key];
   if (isUnlimited(limit)) return;
   const u = await usage(organizationId);
-  const current = key === "aiRequestsPerMonth" ? u.aiRequests : key === "members"
+  const current = key === "aiRequestsPerMonth" ? u.aiRequests : key === "videosPerMonth" ? u.videos : key === "members"
     ? await db.membership.count({ where: { workspace: { organizationId } } }) : (u as Record<string, number>)[key];
   if (current + adding > limit) {
-    const label = { accounts: "connected accounts", scheduledPosts: "scheduled posts", workspaces: "workspaces", aiRequestsPerMonth: "AI requests this month",
+    const label = { accounts: "connected accounts", scheduledPosts: "scheduled posts", workspaces: "workspaces", aiRequestsPerMonth: "AI requests this month", videosPerMonth: "AI videos this month",
       automations: "active automations", storageMb: "MB of media storage", members: "team members" }[key];
     throw new PlanLimitError(`Your ${plan.name} plan allows ${limit} ${label}. Upgrade your plan in Billing to add more.`);
   }

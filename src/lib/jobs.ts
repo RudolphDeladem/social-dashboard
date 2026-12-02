@@ -13,6 +13,7 @@ import { notifyUsers } from "./notify";
 import type { PlatformId } from "./platforms/registry";
 import { postMetrics } from "./platforms/adapters/postMetrics";
 import { ingest } from "./inbox";
+import { advanceVideoJobs } from "./video";
 
 const log = (...a: unknown[]) => console.log(new Date().toISOString(), ...a);
 
@@ -114,6 +115,12 @@ export async function reminderTick() {
   }
 }
 
+/** Checks AI video renders and stores the finished ones in the media library. */
+export async function videoTick() {
+  const n = await advanceVideoJobs({ limit: 10 });
+  if (n) log("saved", n, "AI video(s)");
+  return n;
+}
 
 /** One full pass of every job, stopping early when the time budget runs out (serverless functions have a max duration). */
 export async function runAllJobs(budgetMs = 50_000) {
@@ -123,7 +130,7 @@ export async function runAllJobs(budgetMs = 50_000) {
   done.published = await publishTick();
   await eventsTick(); done.events = "ok";
   await reminderTick();
-  for (const [name, fn] of [["poll", pollTick], ["tokens", tokenTick], ["metrics", metricsTick], ["postMetrics", postMetricsTick]] as const) {
+  for (const [name, fn] of [["videos", videoTick], ["poll", pollTick], ["tokens", tokenTick], ["metrics", metricsTick], ["postMetrics", postMetricsTick]] as const) {
     if (left() < 15_000) { done[name] = "skipped (time budget)"; continue; }
     await fn(); done[name] = "ok";
   }

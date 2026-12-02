@@ -1,5 +1,4 @@
 import path from "node:path";
-import type { Ctx } from "./auth";
 import { db } from "./db";
 import { audit } from "./audit";
 import { ALLOWED_UPLOADS, imageSize, mp4Duration, sniffMime } from "./storage";
@@ -7,8 +6,11 @@ import { ALLOWED_UPLOADS, imageSize, mp4Duration, sniffMime } from "./storage";
 export const EXT: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/gif": "gif", "video/mp4": "mp4", "video/quicktime": "mov", "video/webm": "webm", "application/pdf": "pdf" };
 export const MAX_UPLOAD_BYTES = 512 * 1024 * 1024;
 
+/** `ctx` only needs who and where, so the worker can record files it made (e.g. AI videos) without a session. */
+export type AssetOwner = { user: { id: string; name: string }; workspace: { id: string } };
+
 /** Inspects the real bytes (type, dimensions, duration) and records the asset. `head`/`tail` are the start and end of the file. */
-export async function recordAsset(ctx: Ctx, o: { key: string; filename: string; size: number; head: Buffer; tail?: Buffer; sha256: string; folderId?: string | null; campaignId?: string | null; tags?: string[] }) {
+export async function recordAsset(ctx: AssetOwner, o: { key: string; filename: string; size: number; head: Buffer; tail?: Buffer; sha256: string; folderId?: string | null; campaignId?: string | null; tags?: string[] }) {
   const mime = sniffMime(o.head);
   if (!mime || !ALLOWED_UPLOADS[mime]) return { error: "Unsupported file. Upload JPEG, PNG, WEBP, GIF, MP4, MOV, WEBM or PDF." as const };
   const kind = ALLOWED_UPLOADS[mime];
